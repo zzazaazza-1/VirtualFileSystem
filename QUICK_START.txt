@@ -1,0 +1,75 @@
+==========================================
+   VIRTUAL FILE SYSTEM - QUICK START
+==========================================
+
+1. INSTALL PYTHON
+   - Download: https://www.python.org/downloads/
+   - Install dengan centang "Add Python to PATH"
+   - Verify: buka PowerShell, ketik: python --version
+
+2. INSTALL DEPENDENCIES
+   - Buka PowerShell di folder virtual-file-system
+   - Ketik: pip install Flask flask-cors
+   - Tunggu selesai
+
+3. RUN SERVER
+   
+   Pilihan A (Easy):
+   - Double-click file: run_server.bat
+   
+   Pilihan B (PowerShell):
+   - Klik kanan run_server.ps1 → Run with PowerShell
+   
+   Pilihan C (Manual):
+   - cd backend\api
+   - python app.py
+
+4. OPEN GUI
+   - Buka browser (Chrome/Firefox/Edge)
+   - Ketik: http://localhost:5000
+   - Press Enter
+
+5. TEST FEATURES
+   - Klik "New Folder" → buat folder
+   - Klik "New File" → buat file
+   - Double-click folder → masuk ke folder
+   - Klik "View" → lihat preview file
+   - Klik "Edit" → edit file
+   - Lihat Disk Usage naik/turun
+
+6. STOP SERVER
+   - Di PowerShell/CMD, tekan: Ctrl + C
+
+==========================================
+
+TROUBLESHOOTING:
+
+Error: Python not found
+→ Install Python dari python.org
+
+Error: Flask not found
+→ pip install Flask flask-cors
+
+Error: Port 5000 in use
+→ Edit backend\api\app.py
+→ Ganti port=5000 ke port=5001
+
+GUI tidak muncul
+→ Clear browser cache (Ctrl+Shift+Delete)
+→ Coba browser lain
+
+==========================================
+
+FILES TO READ:
+- README.md → Full documentation
+- INSTALL.md → Detailed installation
+- PRESENTATION_GUIDE.md → For UAS presentation
+
+==========================================
+
+CONTACT:
+- Check documentation files for more info
+- All code is well-commented
+
+==========================================
+Good luck! 🚀

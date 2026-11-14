@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PyVFS Web</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <section id="loginView" class="auth-page" aria-labelledby="loginTitle">
+        <div class="auth-card">
+            <div class="brand-mark">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z" fill="currentColor"/></svg>
+                <span>PyVFS Web</span>
+            </div>
+            <h1 id="loginTitle">Masuk ke Virtual Disk</h1>
+            <p class="auth-sub">Simulasi file system Python dengan inode, blok disk, dan storage per user.</p>
+            <div id="loginError" class="alert error" role="alert" tabindex="-1" hidden></div>
+            <form id="loginForm" novalidate>
+                <div class="field">
+                    <label for="username">Username</label>
+                    <input id="username" name="username" autocomplete="username" required minlength="3" placeholder="cth: user1" aria-describedby="usernameError">
+                    <p id="usernameError" class="field-error"></p>
+                </div>
+                <div class="field">
+                    <label for="password">Password</label>
+                    <div class="password-row">
+                        <input id="password" name="password" type="password" autocomplete="current-password" required minlength="4" placeholder="••••••••" aria-describedby="passwordError">
+                        <button type="button" id="togglePassword" class="ghost-btn">Show</button>
+                    </div>
+                    <p id="passwordError" class="field-error"></p>
+                </div>
+                <button id="loginButton" type="submit" class="btn primary full">Sign in</button>
+            </form>
+            <p class="auth-hint">Akun baru otomatis dibuat pada login pertama.</p>
+        </div>
+    </section>
+
+    <div id="appView" class="app-shell" hidden>
+        <aside class="side" aria-label="Sidebar">
+            <div class="brand-mark side-brand">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z" fill="currentColor"/></svg>
+                <span>PyVFS Web</span>
+            </div>
+
+            <div class="profile-mini">
+                <div class="avatar" id="uAvatar">U</div>
+                <div>
+                    <strong id="uName">User</strong>
+                    <small>Virtual Disk</small>
+                </div>
+            </div>
+
+            <nav class="side-nav" aria-label="Menu">
+                <button class="side-link active" onclick="loadDirectory('/')">
+                    <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 10h16"/></svg>
+                    All Files
+                </button>
+                <button class="side-link" onclick="refreshView()">
+                    <svg viewBox="0 0 24 24"><path d="M4 4v6h6M20 20v-6h-6M20 10A8 8 0 0 0 6.7 5.1L4 10m16 4-2.7 4.9A8 8 0 0 1 4 14"/></svg>
+                    Refresh Data
+                </button>
+                <button class="side-link" onclick="showCreateDialog('directory')">
+                    <svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v10H3zM12 13h6M15 10v6"/></svg>
+                    Create Folder
+                </button>
+                <button class="side-link" onclick="showCreateDialog('file')">
+                    <svg viewBox="0 0 24 24"><path d="M7 3h7l3 3v15H7zM14 3v4h4M10 12h5M10 16h5"/></svg>
+                    Create File
+                </button>
+                <button class="side-link" onclick="loadFavorites()">
+                    <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    Favorites
+                </button>
+            </nav>
+
+            <section class="side-section" aria-labelledby="foldersTitle">
+                <h2 id="foldersTitle">Folders</h2>
+                <div id="sideFolders" class="side-folders"></div>
+            </section>
+
+            <section class="storage-card" aria-labelledby="storageTitle">
+                <h2 id="storageTitle">Storage</h2>
+                <div class="legend"><span class="dot file"></span>File <strong id="cFilesSide">0</strong></div>
+                <div class="legend"><span class="dot folder"></span>Folder <strong id="cDirsSide">0</strong></div>
+                <div class="legend"><span class="dot disk"></span>Used <strong id="sUsed">0 B</strong></div>
+                <div class="usage-track"><div id="diskBar" class="usage-fill" style="width:0%"></div></div>
+                <p><span id="sUsed2">0 B</span> used of <span id="sTotal">0 B</span></p>
+                <button class="btn danger-outline full" onclick="resetDisk()">Reset Virtual Disk</button>
+            </section>
+
+            <button class="logout-row" onclick="logout()">
+                <svg viewBox="0 0 24 24"><path d="M17 16l4-4-4-4M21 12H9M13 19H5V5h8"/></svg>
+                Logout
+            </button>
+        </aside>
+
+        <main class="main">
+            <header class="top-search">
+                <div class="search-large">
+                    <svg viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 1 5.7-2.3L21 21"/></svg>
+                    <input id="qSearch" type="search" placeholder="Search" oninput="filterFiles(this.value)">
+                </div>
+            </header>
+
+            <section class="welcome-row">
+                <div>
+                    <h1>Welcome back, <span id="welcomeName">User</span>!</h1>
+                    <p id="breadcrumbs" aria-label="Breadcrumb"></p>
+                </div>
+                <div class="actions-row">
+                    <button id="pasteBtn" class="btn light paste-btn" style="display:none;" onclick="pasteClipboard()">
+                        <svg viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+                        <span>Paste</span> <strong id="pasteItemName"></strong>
+                        <span class="cancel-paste" title="Batal copy" onclick="event.stopPropagation(); clearClipboard();">✕</span>
+                    </button>
+                    <button class="btn light" onclick="showCreateDialog('file')">
+                        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                        Create file
+                    </button>
+                    <button class="btn light" onclick="refreshView()">
+                        <svg viewBox="0 0 24 24"><path d="M4 4v6h6M20 20v-6h-6M20 10A8 8 0 0 0 6.7 5.1L4 10m16 4-2.7 4.9A8 8 0 0 1 4 14"/></svg>
+                        Refresh
+                    </button>
+                    <button class="btn light" onclick="showCreateDialog('directory')">
+                        <svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v10H3zM12 13h6M15 10v6"/></svg>
+                        Create folder
+                    </button>
+                </div>
+            </section>
+
+            <section class="folder-strip" aria-labelledby="folderTitle">
+                <h2 id="folderTitle">Folder</h2>
+                <div id="folderChips" class="folder-chips"></div>
+            </section>
+
+            <section class="suggested" aria-labelledby="suggestedTitle">
+                <h2 id="suggestedTitle">Suggested from your activity</h2>
+                <div id="quickGrid" class="quick-grid"></div>
+            </section>
+
+            <section class="files-section" aria-labelledby="filesTitle">
+                <div class="files-head">
+                    <div>
+                        <h2 id="filesTitle">Your File</h2>
+                        <span id="itemBadge">0 item</span>
+                    </div>
+                    <div class="mini-search">
+                        <svg viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 1 5.7-2.3L21 21"/></svg>
+                        <input type="search" placeholder="Search file..." oninput="filterFiles(this.value)">
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <table class="file-table" aria-label="Daftar file">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Type</th>
+                                <th>File Size</th>
+                                <th>Modified</th>
+                                <th class="right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="inspector" class="metadata-card" hidden aria-labelledby="inspTitle">
+                <div class="metadata-head">
+                    <h2 id="inspTitle">Metadata</h2>
+                    <button class="ghost-btn" onclick="closeInspector()" aria-label="Close metadata">×</button>
+                </div>
+                <div id="inspBody"></div>
+            </section>
+        </main>
+    </div>
+
+    <dialog id="createDialog" class="modal">
+        <form id="createForm" method="dialog">
+            <div class="modal-head"><h3 id="createDialogTitle">Buat Item</h3><button type="button" class="ghost-btn" onclick="closeCreateDialog()">×</button></div>
+            <div id="createError" class="alert error" role="alert" tabindex="-1" hidden></div>
+            <div class="modal-body">
+                <div class="field"><label for="newItemName">Nama</label><input id="newItemName" autocomplete="off" required aria-describedby="newItemNameError"><p id="newItemNameError" class="field-error"></p></div>
+                <div class="field" id="contentGroup" hidden>
+                    <label>Upload File (opsional)</label>
+                    <input type="file" id="uploadInput" style="margin-bottom:8px">
+                    <label for="newFileContent">Atau isi teks manual</label>
+                    <textarea id="newFileContent" rows="6"></textarea>
+                </div>
+                <p class="hint">Lokasi: <strong id="createPath">/</strong></p>
+            </div>
+            <div class="modal-foot"><button type="button" class="btn light" onclick="closeCreateDialog()">Batal</button><button type="submit" class="btn dark">Simpan</button></div>
+        </form>
+    </dialog>
+
+    <dialog id="editDialog" class="modal wide">
+        <form id="editForm" method="dialog">
+            <div class="modal-head"><h3>Edit <span id="editFileName"></span></h3><button type="button" class="ghost-btn" onclick="closeEditDialog()">×</button></div>
+            <div class="modal-body"><div class="field"><label for="editFileContent">Konten</label><textarea id="editFileContent" rows="14"></textarea></div></div>
+            <div class="modal-foot"><button type="button" class="btn light" onclick="closeEditDialog()">Batal</button><button type="submit" class="btn dark">Simpan</button></div>
+        </form>
+    </dialog>
+
+    <dialog id="renameDialog" class="modal">
+        <form id="renameForm" method="dialog">
+            <div class="modal-head"><h3>Rename</h3><button type="button" class="ghost-btn" onclick="closeRenameDialog()">×</button></div>
+            <div id="renameError" class="alert error" role="alert" tabindex="-1" hidden></div>
+            <div class="modal-body"><div class="field"><label for="renameInput">Nama baru</label><input id="renameInput" autocomplete="off" required aria-describedby="renameInputError"><p id="renameInputError" class="field-error"></p></div></div>
+            <div class="modal-foot"><button type="button" class="btn light" onclick="closeRenameDialog()">Batal</button><button type="submit" class="btn dark">Rename</button></div>
+        </form>
+    </dialog>
+
+    <dialog id="moveDialog" class="modal">
+        <form id="moveForm" method="dialog">
+            <div class="modal-head"><h3 id="moveDialogTitle">Pindahkan ke</h3><button type="button" class="ghost-btn" onclick="closeMoveDialog()">×</button></div>
+            <div id="moveError" class="alert error" role="alert" tabindex="-1" hidden></div>
+            <div class="modal-body">
+                <p class="hint" style="margin-bottom:12px">Item: <strong id="moveItemName"></strong></p>
+                <div class="field">
+                    <label for="moveDestPath">Folder tujuan (path)</label>
+                    <input id="moveDestPath" autocomplete="off" required placeholder="cth: /folder1">
+                </div>
+                <div id="moveFolderList" class="move-folder-list"></div>
+            </div>
+            <div class="modal-foot"><button type="button" class="btn light" onclick="closeMoveDialog()">Batal</button><button type="submit" class="btn dark" id="moveSubmitBtn">Pindah</button></div>
+        </form>
+    </dialog>
+
+    <!-- Context / Action Dropdown Menu -->
+    <div id="actionMenu" class="action-dropdown" hidden>
+        <button type="button" class="dropdown-item" id="actFav">
+            <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            <span id="actFavText">Favorite</span>
+        </button>
+        <button type="button" class="dropdown-item" id="actInspect">
+            <svg viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 1 5.7-2.3L21 21"/></svg>
+            <span>Metadata</span>
+        </button>
+        <button type="button" class="dropdown-item" id="actEdit">
+            <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>
+            <span>Edit File</span>
+        </button>
+        <button type="button" class="dropdown-item" id="actCopy">
+            <svg viewBox="0 0 24 24"><path d="M8 4H6a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2v-2M16 4h2a2 2 0 012 2v6a2 2 0 01-2 2h-8a2 2 0 01-2-2V6a2 2 0 012-2"/></svg>
+            <span>Copy</span>
+        </button>
+        <button type="button" class="dropdown-item" id="actMove">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            <span>Pindahkan</span>
+        </button>
+        <button type="button" class="dropdown-item" id="actRename">
+            <svg viewBox="0 0 24 24"><path d="M4 7h9l7 7-6 6-10-10zM8 8h.01"/></svg>
+            <span>Rename</span>
+        </button>
+        <div class="dropdown-divider"></div>
+        <button type="button" class="dropdown-item danger" id="actDelete">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg>
+            <span>Hapus</span>
+        </button>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

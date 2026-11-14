@@ -1,0 +1,26 @@
+{
+  "user": {
+    "password_hash": "scrypt:32768:8:1$21a8YEWXT84QYZ91$00bb726f0d1bc16735cd994d5f4e81c5fa7ce9765a7288338c11fef12ec4c97681fdf66e1b50534111a4158078840bd4ab34b735172ed8804c3ce078286f8a83"
+  },
+  "user1": {
+    "password_hash": "scrypt:32768:8:1$qoueAk5hmceG9KZD$684c13f6e12504fd25af7f58783ad294a355551324205fa51564448a7099006b9f5b21ab57fe1e7b32d0f215c4bfdc6ae6f800ec61ba4ae4a754da5e07628d36"
+  },
+  "user123": {
+    "password_hash": "scrypt:32768:8:1$HYFDuElmyfrysPVs$223c010eb19544eea936cad35cce321f1e00ebfa1a5bbfcd24a68c438ae93412d5ddcbd407928b17d4ee196d40c3a43eba9849d69df8e183d8af8077935ed336"
+  },
+  "02134": {
+    "password_hash": "scrypt:32768:8:1$4eKKXkDJnJSIW8TK$cb0855803aeebe8ad50f8a930fa3a84fa53a0d9ae5f172608854575d1cce525d511e05296abf8476af236736cebe5dc2d062919366da6d345446302120e5ea3b"
+  },
+  "02314": {
+    "password_hash": "scrypt:32768:8:1$XCOREbPVjTRtm5BW$3ff1558758d60ca5ddc42db4c027c06350cb270196fc1f5b14b10939af1b1418fba178830619de3501b1ee41506a6332fa648643dae2d01664e105ab38cbaa91"
+  },
+  "user2": {
+    "password_hash": "scrypt:32768:8:1$kuUNmYk15nknAQkZ$bc646eee25fbe362a0ca046f92c4cf36e7b2ef7ef58602f1b81187c9215598a9028aaa0a789253268560936dd5b73aa5b945b2a4ac8c4dd4053cce6e494a0c1c"
+  },
+  "claudia": {
+    "password_hash": "scrypt:32768:8:1$tM7o4e54oUoIfwDw$766cd859ab6d97cd3d88dea02f22551a833453e524e8db0dc734ad51cfc7c5afdca39bed96eb5eb6a612f54e2e1310325db85a6fcf6214f07712d4de44469981"
+  },
+  "agiza": {
+    "password_hash": "scrypt:32768:8:1$THIoSiRRkwlug0XC$7259aee0da5ced14459d45fcd97ca3b4cc7d8509aabc81e4f4e9998297eb36ff0ae8dc55e2ebc2db3daa65ef292e461dc784b419ea00a03b796ca3dd6e4adef3"
+  }
+}
