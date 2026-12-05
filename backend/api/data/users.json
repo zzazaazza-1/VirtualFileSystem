@@ -22,5 +22,8 @@
   },
   "agiza": {
     "password_hash": "scrypt:32768:8:1$THIoSiRRkwlug0XC$7259aee0da5ced14459d45fcd97ca3b4cc7d8509aabc81e4f4e9998297eb36ff0ae8dc55e2ebc2db3daa65ef292e461dc784b419ea00a03b796ca3dd6e4adef3"
+  },
+  "zaagizaa": {
+    "password_hash": "scrypt:32768:8:1$lN8Ts8MADl0AZTRx$061d9cca1464d28994aca7005b82108c99556890eed54dad20fb888903b5c0184631fd9701b71a897f25c41a19dcf9cf541046415b8650dbdd446350b6417302"
   }
 }

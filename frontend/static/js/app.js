@@ -44,6 +44,12 @@ function bindForms() {
         input.type = input.type === 'password' ? 'text' : 'password';
         $('togglePassword').textContent = input.type === 'password' ? 'Show' : 'Hide';
     });
+    $('uploadInput')?.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file && !$('newItemName').value.trim()) {
+            $('newItemName').value = file.name;
+        }
+    });
 }
 
 async function apiCall(endpoint, method = 'GET', data = null) {
@@ -211,55 +217,82 @@ function filterFiles(query) {
 
 function openItem(path, type) {
     if (type === 'directory') loadDirectory(path);
-    else inspectItem(path, type);
+    else viewFile(path);
 }
 
-async function inspectItem(path, type = '') {
-    const suffix = type ? `&type=${encodeURIComponent(type)}` : '';
-    const res = await apiCall(`/metadata?path=${encodeURIComponent(path)}${suffix}`);
-    if (!res.success) return alert(res.message || 'Metadata gagal dimuat.');
+async function viewFile(path) {
+    const fileName = path.split('/').pop();
+    $('inspTitle').textContent = `Isi File: ${fileName}`;
+    $('inspBody').innerHTML = '<div style="padding:18px;color:var(--muted)">Memuat isi file...</div>';
+    $('inspector').hidden = false;
 
-    const meta = res.data;
-    let preview = '';
-    let isBase64 = false;
-    let base64Link = '';
-
-    if (meta.type === 'file') {
-        const read = await apiCall(`/read?path=${encodeURIComponent(path)}`);
-        if (read.success) {
-            const content = read.data.content;
-            if (content.startsWith('data:')) {
-                isBase64 = true;
-                if (content.startsWith('data:image/')) {
-                    preview = `<img src="${content}" style="max-width:100%; max-height:200px; border-radius:6px; margin-top:8px;" alt="preview">`;
-                } else if (content.startsWith('data:text/') || content.startsWith('data:application/json') || content.includes(';base64') === false) {
-                    try {
-                        const decodedText = await (await fetch(content)).text();
-                        preview = `<pre class="preview-box">${escapeHtml(decodedText)}</pre>`;
-                    } catch(e) {
-                        preview = `<a href="${content}" download="${meta.name}" class="btn btn-outline" style="margin-top:8px">⬇️ Download File</a>`;
-                    }
-                } else {
-                    preview = `<a href="${content}" download="${meta.name}" class="btn btn-outline" style="margin-top:8px">⬇️ Download File</a>`;
-                }
-            } else {
-                preview = `<pre class="preview-box">${escapeHtml(content || '(File kosong)')}</pre>`;
-            }
-        }
+    const read = await apiCall(`/read?path=${encodeURIComponent(path)}`);
+    if (!read.success) {
+        $('inspBody').innerHTML = `<div style="padding:18px;color:var(--red)">${escapeHtml(read.message || 'Gagal membaca file.')}</div>`;
+        return;
     }
 
+    let content = read.data.content || '';
+    let previewHtml = '';
+
+    if (content.startsWith('data:')) {
+        if (content.startsWith('data:image/')) {
+            previewHtml = `<div style="padding:16px;"><img src="${content}" style="max-width:100%; max-height:450px; border-radius:6px;" alt="preview"></div>`;
+        } else if (content.startsWith('data:text/') || content.startsWith('data:application/json') || !content.includes(';base64')) {
+            try {
+                const decodedText = await (await fetch(content)).text();
+                previewHtml = `
+                    <div style="padding:12px 18px 6px; display:flex; justify-content:flex-end;">
+                        <button class="btn light" onclick="editFile('${escapeAttr(path)}')">✏️ Edit File</button>
+                    </div>
+                    <div style="padding:0 18px 18px;">
+                        <pre class="preview-box" style="max-height:450px;">${escapeHtml(decodedText || '(File kosong)')}</pre>
+                    </div>`;
+            } catch (e) {
+                previewHtml = `<div style="padding:18px;"><a href="${content}" download="${escapeAttr(fileName)}" class="btn light">⬇️ Download File</a></div>`;
+            }
+        } else {
+            previewHtml = `<div style="padding:18px;"><a href="${content}" download="${escapeAttr(fileName)}" class="btn light">⬇️ Download File</a></div>`;
+        }
+    } else {
+        previewHtml = `
+            <div style="padding:12px 18px 6px; display:flex; justify-content:flex-end;">
+                <button class="btn light" onclick="editFile('${escapeAttr(path)}')">✏️ Edit File</button>
+            </div>
+            <div style="padding:0 18px 18px;">
+                <pre class="preview-box" style="max-height:450px;">${escapeHtml(content || '(File kosong)')}</pre>
+            </div>`;
+    }
+
+    $('inspBody').innerHTML = previewHtml;
+    $('inspector').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+async function inspectMetadata(path, type = '') {
+    const fileName = path.split('/').pop() || '/';
+    $('inspTitle').textContent = `Metadata: ${fileName}`;
+    $('inspBody').innerHTML = '<div style="padding:18px;color:var(--muted)">Memuat metadata...</div>';
+    $('inspector').hidden = false;
+
+    const suffix = type ? `&type=${encodeURIComponent(type)}` : '';
+    const res = await apiCall(`/metadata?path=${encodeURIComponent(path)}${suffix}`);
+    if (!res.success) {
+        $('inspBody').innerHTML = `<div style="padding:18px;color:var(--red)">${escapeHtml(res.message || 'Metadata gagal dimuat.')}</div>`;
+        return;
+    }
+
+    const meta = res.data;
     $('inspBody').innerHTML = `<div class="metadata-body">
         ${metaRow('Path', meta.path)}
         ${metaRow('Tipe', meta.type)}
         ${metaRow('Ukuran', formatBytes(meta.size))}
         ${metaRow('INode ID', meta.inode_id)}
-        ${metaRow('Blok Disk', meta.blocks.length ? meta.blocks.join(', ') : '-')}
+        ${metaRow('Blok Disk', (meta.blocks && meta.blocks.length) ? meta.blocks.join(', ') : '-')}
         ${metaRow('Dibuat', new Date(meta.created_at).toLocaleString('id-ID'))}
         ${metaRow('Diubah', new Date(meta.modified_at).toLocaleString('id-ID'))}
         ${metaRow('Favorite', meta.is_favorite ? 'Ya' : 'Tidak')}
-        ${meta.type === 'file' ? (isBase64 ? preview : preview) : ''}
     </div>`;
-    $('inspector').hidden = false;
+    $('inspector').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function metaRow(label, value) {
@@ -320,6 +353,26 @@ function showCreateDialog(type) {
 
 function closeCreateDialog() { $('createDialog').close(); }
 
+function isTextFile(file) {
+    if (!file) return false;
+    if (file.type) {
+        if (file.type.startsWith('text/') ||
+            file.type === 'application/json' ||
+            file.type === 'application/javascript' ||
+            file.type === 'application/x-javascript' ||
+            file.type === 'application/xml') {
+            return true;
+        }
+    }
+    const ext = file.name.split('.').pop().toLowerCase();
+    const textExts = [
+        'txt', 'py', 'js', 'html', 'css', 'json', 'md', 'csv', 'c', 'cpp',
+        'h', 'hpp', 'java', 'sh', 'bat', 'cmd', 'ps1', 'xml', 'yaml', 'yml',
+        'sql', 'log', 'env', 'ini', 'cfg', 'tsv', 'rst'
+    ];
+    return textExts.includes(ext);
+}
+
 async function createItem() {
     clearErrors('create');
     const name = $('newItemName').value.trim();
@@ -337,13 +390,18 @@ async function createItem() {
         let content = $('newFileContent').value;
         if (fileInput) {
             const reader = new FileReader();
+            const textMode = isTextFile(fileInput);
             reader.onload = async (e) => {
-                payload.content = e.target.result; // Base64 data URL
+                payload.content = e.target.result;
                 const res = await apiCall('/create', 'POST', payload);
                 if (res.success) { closeCreateDialog(); refreshView(); }
                 else showSummary('createError', res.message || 'Gagal menyimpan.');
             };
-            reader.readAsDataURL(fileInput);
+            if (textMode) {
+                reader.readAsText(fileInput, 'UTF-8');
+            } else {
+                reader.readAsDataURL(fileInput);
+            }
             return;
         }
         
@@ -359,7 +417,25 @@ async function editFile(path) {
     const res = await apiCall(`/read?path=${encodeURIComponent(path)}`);
     if (!res.success) return alert(res.message || 'Gagal membaca file.');
     $('editFileName').textContent = path.split('/').pop();
-    $('editFileContent').value = res.data.content;
+
+    let content = res.data.content || '';
+    if (content.startsWith('data:')) {
+        const isBinary = content.startsWith('data:image/') ||
+                         content.startsWith('data:application/pdf') ||
+                         content.startsWith('data:audio/') ||
+                         content.startsWith('data:video/') ||
+                         content.startsWith('data:application/zip') ||
+                         content.startsWith('data:application/x-zip');
+        if (!isBinary) {
+            try {
+                content = await (await fetch(content)).text();
+            } catch (e) {
+                console.error('Failed to decode data URL', e);
+            }
+        }
+    }
+
+    $('editFileContent').value = content;
     $('editDialog').showModal();
 }
 
@@ -367,7 +443,7 @@ function closeEditDialog() { $('editDialog').close(); }
 
 async function saveFile() {
     const res = await apiCall('/write', 'POST', { path: editingPath, content: $('editFileContent').value });
-    if (res.success) { closeEditDialog(); await refreshView(); inspectItem(editingPath, 'file'); }
+    if (res.success) { closeEditDialog(); await refreshView(); viewFile(editingPath); }
     else alert(res.message || 'Gagal menyimpan file.');
 }
 
@@ -526,7 +602,7 @@ function bindActionMenu() {
     };
     $('actInspect').onclick = () => {
         if (!activeMenuItem) return;
-        inspectItem(activeMenuItem.path, activeMenuItem.type);
+        inspectMetadata(activeMenuItem.path, activeMenuItem.type);
         closeActionMenu();
     };
     $('actEdit').onclick = () => {
